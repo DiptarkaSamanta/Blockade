@@ -69,6 +69,47 @@
     return tex;
   }
 
+  function createSoftSmokeTexture(pixelMode) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 128, 128);
+
+    if (pixelMode) {
+      const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 58);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      grad.addColorStop(0.35, 'rgba(255, 255, 255, 0.55)');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.fillRect(46, 46, 36, 36);
+    } else {
+      const puffs = [
+        [64, 64, 54, 0.9],
+        [50, 56, 38, 0.45],
+        [78, 60, 36, 0.45],
+        [62, 76, 38, 0.4],
+      ];
+      for (const [cx, cy, r, alpha] of puffs) {
+        const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, r);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+        grad.addColorStop(0.45, `rgba(255, 255, 255, ${alpha * 0.45})`);
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.userData = { shared: true };
+    return tex;
+  }
+
   function hexToThreeColor(hex) {
     return new THREE.Color(hex);
   }
@@ -99,8 +140,12 @@
       this.tileMeshes = new Map();
       this.destMarkerMeshes = new Map();
       this.pawnGroups = new Map();
+      this.pawnEffects = new Map();
       this.wallMeshes = new Map();
       this.rackHitTargets = [];
+
+      this.smokeTexture = createSoftSmokeTexture(false);
+      this.pixelSmokeTexture = createSoftSmokeTexture(true);
 
       this.pawnAnimations = new Map();
       this.wallAnimations = new Map();
@@ -291,11 +336,13 @@
           if (obj.material) {
             if (Array.isArray(obj.material)) {
               obj.material.forEach((m) => {
-                if (m.map) m.map.dispose();
+                if (m.map && (!m.map.userData || !m.map.userData.shared)) m.map.dispose();
                 m.dispose();
               });
             } else {
-              if (obj.material.map) obj.material.map.dispose();
+              if (obj.material.map && (!obj.material.map.userData || !obj.material.map.userData.shared)) {
+                obj.material.map.dispose();
+              }
               obj.material.dispose();
             }
           }
@@ -322,6 +369,7 @@
       this.tileMeshes.clear();
       this.destMarkerMeshes.clear();
       this.pawnGroups.clear();
+      this.pawnEffects.clear();
       this.wallMeshes.clear();
       this.pawnAnimations.clear();
       this.wallAnimations.clear();
@@ -497,11 +545,53 @@
         scale: 0.42,
       });
 
+      pieceMesh.rotation.y = (pawn.player * 1.3 + pawn.index * 2.1) % (Math.PI * 2);
       wrapperGroup.add(pieceMesh);
       wrapperGroup.traverse((obj) => {
         obj.userData = { type: 'pawn', pawnId: pawn.id, player: pawn.player };
       });
       wrapperGroup.userData = { type: 'pawn', pawnId: pawn.id, player: pawn.player };
+
+      // Build themed glowing smoke emitter attached to wrapperGroup (not click-pickable)
+      const smokeProfile = root.GamePieces.getPieceSmokeProfile(shape, pCfg.color);
+      const tex = smokeProfile.mode === 'pixel' ? this.pixelSmokeTexture : this.smokeTexture;
+      const smokeGroup = new THREE.Group();
+      const particles = [];
+      const particleCount = 12;
+
+      for (let i = 0; i < particleCount; i++) {
+        const cHex = smokeProfile.colors[i % smokeProfile.colors.length];
+        const spriteMat = new THREE.SpriteMaterial({
+          map: tex,
+          color: hexToThreeColor(cHex),
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const sprite = new THREE.Sprite(spriteMat);
+        sprite.raycast = function () {};
+        smokeGroup.add(sprite);
+
+        particles.push({
+          sprite,
+          life: i / particleCount,
+          angle: (i / particleCount) * Math.PI * 2 + Math.random() * 0.8,
+          radius: smokeProfile.spread * (0.35 + Math.random() * 0.75),
+          swirl: (i % 2 === 0 ? 1 : -1) * (0.9 + Math.random() * 0.8),
+          speed: smokeProfile.speed * (0.85 + Math.random() * 0.35),
+          baseScale: smokeProfile.scale * (0.55 + Math.random() * 0.25),
+          maxScale: smokeProfile.scale * (1.25 + Math.random() * 0.45),
+        });
+      }
+
+      wrapperGroup.add(smokeGroup);
+      this.pawnEffects.set(pawn.id, {
+        pieceMesh,
+        profile: smokeProfile,
+        particles,
+      });
+
       return wrapperGroup;
     }
 
@@ -1319,7 +1409,8 @@
     _animate() {
       this._rafId = requestAnimationFrame(() => this._animate());
       const now = performance.now();
-      const elapsed = this.clock.getElapsedTime();
+      const dt = Math.min(0.05, this.clock.getDelta());
+      const elapsed = this.clock.elapsedTime;
 
       if (this.cameraTween) {
         const t = Math.min(1, (now - this.cameraTween.startTime) / this.cameraTween.duration);
@@ -1386,6 +1477,44 @@
             const s = group.scale.x + (targetScale - group.scale.x) * 0.2;
             group.scale.set(s, s, s);
           }
+
+          // Slow continuous in-place piece rotation + themed glowing smoke update
+          const fx = this.pawnEffects.get(pawn.id);
+          if (fx) {
+            fx.pieceMesh.rotation.y += dt * fx.profile.spin;
+
+            const isActiveGlow =
+              (this.state.phase === 'move' &&
+                this.state.selectedPawnId === pawn.id &&
+                humanTurn) ||
+              this.hoveredPawnId === pawn.id;
+            const peakOpacity = isActiveGlow ? 0.56 : 0.4;
+            const riseHeight = fx.profile.yMax - fx.profile.yMin;
+
+            for (const p of fx.particles) {
+              p.life += dt * p.speed;
+              if (p.life >= 1) {
+                p.life -= 1;
+                p.angle = Math.random() * Math.PI * 2;
+                p.radius = fx.profile.spread * (0.35 + Math.random() * 0.75);
+              }
+
+              const t = p.life;
+              const curAngle = p.angle + t * p.swirl * 2.2;
+              const radialSpread = p.radius * (0.55 + t * 0.9);
+              const px = Math.cos(curAngle) * radialSpread;
+              const pz = Math.sin(curAngle) * radialSpread;
+              const py = fx.profile.yMin + t * riseHeight;
+
+              p.sprite.position.set(px, py, pz);
+              const curScale = p.baseScale + (p.maxScale - p.baseScale) * t;
+              p.sprite.scale.set(curScale, curScale, 1);
+
+              const fadeIn = Math.min(1, t / 0.22);
+              const fadeOut = Math.pow(1 - t, 1.35);
+              p.sprite.material.opacity = peakOpacity * fadeIn * fadeOut;
+            }
+          }
         }
 
         if (this.state.phase === 'move' && this.state.selectedPawnId && humanTurn) {
@@ -1446,6 +1575,8 @@
       dom.removeEventListener('pointerdown', this._onPointerDown);
       dom.removeEventListener('pointerup', this._onPointerUp);
       dom.removeEventListener('contextmenu', this._onContextMenu);
+      if (this.smokeTexture) this.smokeTexture.dispose();
+      if (this.pixelSmokeTexture) this.pixelSmokeTexture.dispose();
       this.controls.dispose();
       this.renderer.dispose();
     }

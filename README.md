@@ -23,7 +23,7 @@ Play directly with zero installation via GitHub Pages (once enabled in repositor
 ## ✨ Features
 
 - **Interactive 3D Tabletop & Pieces (`Three.js` + `OrbitControls`)**:
-  - **6 Sculpted 3D Pawn Styles**: Choose per-player between **Classic Spire**, **Royal Crown**, **Cyber Rocket**, **Floating Gem**, **Castle Rook**, and **Minecraft Totem**, each with custom player colors and subtle Pawn 2 rim distinction.
+  - **18 Sculpted 3D Pawn Styles**: Choose per-player between **Classic Spire**, **Royal Crown**, **Cyber Rocket**, **Floating Gem**, **Castle Rook**, **Minecraft Totem**, **Mystic Book**, **Time Hourglass**, **Dragon Egg**, **Energy Core**, **Star Beacon**, **Magic Potion**, **Treasure Chest**, **Knight Helmet**, **Wizard Hat**, **Crystal Obelisk**, **Tech Cube**, and **Forest Tree**, each with custom player colors, slow continuous in-place rotation, themed glowing smoke effects, and subtle Pawn 2 rim distinction.
   - **Real 1:1 3D Side Wall Racks**: Each player has a physical tray holding their exact Horizontal (`H`) and Vertical (`V`) walls at 1:1 board size and orientation—omitting blocks one-by-one as walls are placed (and restoring them on Undo), completely synchronized with the HUD counters.
   - **Smooth Animations & Ghost Previews**: Parabolic hop animations (including higher leaps when jumping adjacent pawns), 3D step-path previews on hover, drop-in wall animations, and translucent ghost wall snapping with instant rule validation feedback.
 - **Customizable Board Size & Multi-Player Support (2–8 Players)**:
@@ -68,7 +68,7 @@ Blockade/
     ├── presets.js           # Board presets, 5 themes, pawn shapes & defaults
     ├── engine.js            # Blockade rules, multi-player bases, BFS validation, undo
     ├── ai.js                # Casual / Tactical / Master AI & hint solver
-    ├── pieces.js            # 6 custom sculpted 3D Three.js pawn builders
+    ├── pieces.js            # 18 custom sculpted 3D Three.js pawn builders
     ├── scene3d.js           # 3D board, synchronized racks, animations & raycasting
     ├── audio.js             # Procedural Web Audio sound engine
     └── game.js              # Game state controller, Studio modal & Move History UI

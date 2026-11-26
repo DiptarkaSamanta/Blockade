@@ -77,6 +77,18 @@
     { id: 'crystal', name: 'Floating Gem', icon: '💎' },
     { id: 'rook', name: 'Castle Rook', icon: '🏰' },
     { id: 'totem', name: 'Minecraft Totem', icon: '🗿' },
+    { id: 'mysticbook', name: 'Mystic Book', icon: '📖' },
+    { id: 'timehourglass', name: 'Time Hourglass', icon: '⏳' },
+    { id: 'dragonegg', name: 'Dragon Egg', icon: '🥚' },
+    { id: 'energycore', name: 'Energy Core', icon: '⚡' },
+    { id: 'starbeacon', name: 'Star Beacon', icon: '🌟' },
+    { id: 'magicpotion', name: 'Magic Potion', icon: '🧪' },
+    { id: 'treasurechest', name: 'Treasure Chest', icon: '🪙' },
+    { id: 'knighthelmet', name: 'Knight Helmet', icon: '🛡️' },
+    { id: 'wizardhat', name: 'Wizard Hat', icon: '🧙' },
+    { id: 'crystalobelisk', name: 'Crystal Obelisk', icon: '🔮' },
+    { id: 'techcube', name: 'Tech Cube', icon: '🤖' },
+    { id: 'foresttree', name: 'Forest Tree', icon: '🌲' },
   ];
 
   const DEFAULT_PLAYER_COLORS = [
@@ -97,8 +109,8 @@
     'crystal',
     'rook',
     'totem',
-    'classic',
-    'crown',
+    'wizardhat',
+    'dragonegg',
   ];
 
   const THEMES = {
