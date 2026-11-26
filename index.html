@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Blockade 3D — Interactive Colorful Strategy Game</title>
+  <meta name="description" content="Play 3D Blockade for 2 to 8 players with custom pawn shapes, synchronized 3D wall racks, customizable board sizes, themes, and smart AI.">
+  <link rel="stylesheet" href="./index.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Header Bar -->
+    <header class="header-bar">
+      <div class="brand">
+        <div class="brand-icon">🧱</div>
+        <div class="brand-title">
+          BLOCKADE <span class="brand-badge">3D</span>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="mode-pills">
+          <button id="btn-mode-ai" class="mode-btn active" title="Player 1 vs Smart AI(s)">
+            <span>🤖</span> Vs AI
+          </button>
+          <button id="btn-mode-pvp" class="mode-btn" title="All Human Pass & Play">
+            <span>👥</span> All Human
+          </button>
+        </div>
+
+        <div class="board-quick-controls">
+          <select id="preset-select" class="preset-select" aria-label="Select Board Preset"></select>
+          <button id="btn-open-studio-header" class="studio-pill-btn" title="Customize board size, players (2-8), pawn shapes, colors & walls">
+            <span>📐</span>
+            <span id="header-size-label">11×14 • 2P</span>
+            <span>Customize</span>
+          </button>
+        </div>
+
+        <div id="turn-banner" class="turn-banner">
+          <span class="turn-dot" id="turn-dot"></span>
+          <span id="turn-text">Player 1 • Move a Pawn</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="stat-item" title="Match Timer">
+          <span>⏱️</span>
+          <span id="stat-timer" class="stat-val">00:00</span>
+        </div>
+        <div class="stat-item" title="Turn Number">
+          <span>🔄</span>
+          <span id="stat-turn" class="stat-val">T1</span>
+        </div>
+        <div class="stat-item" title="Total Walls Placed on Board">
+          <span>🧱</span>
+          <span id="stat-walls" class="stat-val">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 3D Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Left Floating Toolbar -->
+    <aside class="toolbar-floating">
+      <div class="tool-group">
+        <button id="btn-flip-wall" class="tool-btn" title="Flip Wall Orientation (Key: R or Right Click)">
+          <span class="tool-icon">↻</span>
+          <span>Flip Wall</span>
+          <span class="kbd-badge">R</span>
+        </button>
+        <button id="btn-open-studio" class="tool-btn studio-btn" title="Customize Players, Board Size, Pawn Shapes & Colors">
+          <span class="tool-icon">📐</span>
+          <span>Board Studio</span>
+        </button>
+      </div>
+
+      <div class="tool-divider"></div>
+
+      <div class="tool-group">
+        <button id="btn-hint" class="tool-btn accent" title="Show AI suggested move or wall (Key: H)">
+          <span class="tool-icon">💡</span>
+          <span>Hint</span>
+          <span class="kbd-badge">H</span>
+        </button>
+        <button id="btn-undo" class="tool-btn" title="Undo Last Action (Key: Z)">
+          <span class="tool-icon">↩️</span>
+          <span>Undo</span>
+          <span class="kbd-badge">Z</span>
+        </button>
+        <button id="btn-reset" class="tool-btn warning" title="Restart Current Match">
+          <span class="tool-icon">↺</span>
+          <span>Reset</span>
+        </button>
+      </div>
+
+      <div class="tool-divider"></div>
+
+      <div class="tool-group">
+        <button id="btn-moves" class="tool-btn" title="View All Match Moves (Key: M)">
+          <span class="tool-icon">📜</span>
+          <span>Moves</span>
+          <span class="kbd-badge">M</span>
+        </button>
+        <button id="btn-sound" class="tool-btn" title="Toggle Sound Effects">
+          <span class="tool-icon" id="sound-icon">🔊</span>
+          <span>Sound</span>
+        </button>
+        <button id="btn-rules" class="tool-btn" title="How to Play & Controls">
+          <span class="tool-icon">❓</span>
+          <span>Rules</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Top-Right Interactive Phase & Wall Sync HUD -->
+    <section id="action-hud" class="action-hud">
+      <div class="action-hud-header">
+        <span id="hud-phase-badge" class="phase-badge move">STEP 1: MOVE PAWN</span>
+        <span id="hud-subhint" class="hud-subhint">Click a highlighted tile</span>
+      </div>
+
+      <!-- Synchronized Active Player H & V Wall Inventory -->
+      <div id="hud-wall-sync-summary" class="wall-sync-summary">
+        <div class="wall-sync-row">
+          <span class="wall-shape-label">
+            <span class="wall-swatch h" id="sync-swatch-h"></span>
+            <span>Horizontal (H)</span>
+          </span>
+          <span class="wall-sync-counts">
+            <strong id="sync-h-rem">9</strong> left · <span id="sync-h-used">0</span> used
+          </span>
+        </div>
+        <div class="wall-sync-row">
+          <span class="wall-shape-label">
+            <span class="wall-swatch v" id="sync-swatch-v"></span>
+            <span>Vertical (V)</span>
+          </span>
+          <span class="wall-sync-counts">
+            <strong id="sync-v-rem">9</strong> left · <span id="sync-v-used">0</span> used
+          </span>
+        </div>
+      </div>
+
+      <div id="hud-move-controls" class="hud-controls-row">
+        <span class="hud-label">Active Pawn:</span>
+        <div id="hud-pawn-buttons" class="hud-btn-group"></div>
+      </div>
+
+      <div id="hud-wall-controls" class="hud-controls-row hidden">
+        <div class="wall-toggle-group">
+          <button id="btn-wall-h" class="wall-orient-btn active" title="Horizontal Wall (blocks vertical paths)">
+            <span class="wall-swatch h" id="swatch-h"></span>
+            <span>Horizontal</span>
+            <span id="hud-h-count" class="wall-count-pill">9</span>
+          </button>
+          <button id="btn-wall-v" class="wall-orient-btn" title="Vertical Wall (blocks horizontal paths)">
+            <span class="wall-swatch v" id="swatch-v"></span>
+            <span>Vertical</span>
+            <span id="hud-v-count" class="wall-count-pill">9</span>
+          </button>
+        </div>
+        <div id="wall-hover-status" class="wall-hover-status">
+          Hover board grooves & click to place • Press R or Right-Click to flip
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom-Right Camera Presets -->
+    <div class="camera-controls-floating">
+      <button id="cam-iso" class="cam-btn" title="Isometric 3D View">📐</button>
+      <button id="cam-top" class="cam-btn" title="Top-Down Tactical View">👁️</button>
+    </div>
+
+    <!-- Bottom Adaptive Multi-Player Supply Dock -->
+    <footer class="players-dock-wrap">
+      <div id="players-dock-list" class="players-dock-list"></div>
+    </footer>
+
+    <!-- Toast -->
+    <div id="toast">Ready!</div>
+
+    <!-- Board & Match Customization Studio Modal -->
+    <div id="studio-modal" class="modal-overlay">
+      <div class="modal-card studio-card">
+        <div class="studio-header">
+          <div>
+            <h2 class="modal-title">📐 Custom Board, Players & Pawn Studio</h2>
+            <p class="studio-subtitle">Customize 2–8 players, board grid size, custom pawn shapes, colors, walls & AI</p>
+          </div>
+          <button id="studio-close-btn" class="modal-close-x" aria-label="Close Studio">&times;</button>
+        </div>
+
+        <div class="studio-grid">
+          <!-- Left column: Players, Size & Presets -->
+          <div class="studio-col">
+            <div class="studio-section-title">Quick Presets (2 to 8 Players)</div>
+            <div id="studio-presets-grid" class="studio-presets-grid"></div>
+
+            <div class="studio-section-title" style="margin-top: 14px;">Players Count (2 – 8 Players)</div>
+            <div id="studio-player-count-pills" class="player-count-pills"></div>
+
+            <div class="studio-section-title" style="margin-top: 14px;">Custom Grid Dimensions</div>
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="studio-cols">Width (Columns): <strong id="studio-cols-val">11</strong></label>
+                <input type="range" id="studio-cols" min="5" max="16" value="11">
+              </div>
+              <div class="slider-row">
+                <label for="studio-rows">Height (Rows): <strong id="studio-rows-val">14</strong></label>
+                <input type="range" id="studio-rows" min="6" max="18" value="14">
+              </div>
+            </div>
+
+            <div class="studio-section-title" style="margin-top: 14px;">Pieces & Wall Supply (Per Player)</div>
+            <div class="slider-group">
+              <div class="inline-radio-row">
+                <span>Pawns per Player:</span>
+                <div class="pill-toggle">
+                  <button type="button" class="pill-opt" data-pawns="1">1 Pawn</button>
+                  <button type="button" class="pill-opt active" data-pawns="2">2 Pawns</button>
+                </div>
+              </div>
+              <div class="slider-row">
+                <label for="studio-hwalls">Horizontal (H) Walls each: <strong id="studio-hwalls-val">9</strong></label>
+                <input type="range" id="studio-hwalls" min="0" max="20" value="9">
+              </div>
+              <div class="slider-row">
+                <label for="studio-vwalls">Vertical (V) Walls each: <strong id="studio-vwalls-val">9</strong></label>
+                <input type="range" id="studio-vwalls" min="0" max="20" value="9">
+              </div>
+              <button type="button" id="btn-autoscale-walls" class="action-pill-btn">✨ Auto-Scale Walls for Board & Players</button>
+            </div>
+          </div>
+
+          <!-- Right column: Live Board Preview, Players Customization, Themes & Rules -->
+          <div class="studio-col">
+            <div class="studio-section-title">Live Board & Multi-Player Base Preview</div>
+            <div class="preview-box">
+              <div id="studio-board-preview" class="studio-board-preview"></div>
+              <div id="studio-preview-caption" class="preview-caption">11 × 14 Grid • 2 Players</div>
+            </div>
+
+            <div class="studio-section-title" style="margin-top: 12px;">
+              Customize Pawns (Shape, Color & Human/AI)
+            </div>
+            <div id="studio-players-list" class="studio-players-list"></div>
+
+            <div class="studio-section-title" style="margin-top: 12px;">Board Theme & Wall Colors</div>
+            <div id="studio-themes-row" class="themes-row"></div>
+            <div class="wall-colors-row">
+              <label class="color-picker-chip">
+                <input type="color" id="color-hw" value="#0ea5e9">
+                <span>▬ H-Wall Color</span>
+              </label>
+              <label class="color-picker-chip">
+                <input type="color" id="color-vw" value="#10b981">
+                <span>▮ V-Wall Color</span>
+              </label>
+            </div>
+
+            <div class="studio-section-title" style="margin-top: 12px;">Match Rules</div>
+            <div class="match-options-grid">
+              <label class="select-field">
+                <span>AI Difficulty</span>
+                <select id="studio-ai-diff">
+                  <option value="casual">Casual</option>
+                  <option value="tactical" selected>Tactical</option>
+                  <option value="master">Master</option>
+                </select>
+              </label>
+              <label class="select-field">
+                <span>Target Goal</span>
+                <select id="studio-target-mode">
+                  <option value="opposite">Opposite Player's Base(s)</option>
+                  <option value="any">Any Opponent's Base</option>
+                </select>
+              </label>
+              <label class="select-field">
+                <span>Victory Rule</span>
+                <select id="studio-win-cond">
+                  <option value="any">Standard (Any Pawn Reaches Goal)</option>
+                  <option value="all">Full Conquest (All Pawns)</option>
+                </select>
+              </label>
+              <label class="checkbox-field">
+                <input type="checkbox" id="studio-autoflip">
+                <span>Auto-flip camera on turn</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-footer">
+          <button id="btn-studio-cancel" class="modal-btn secondary">Cancel</button>
+          <button id="btn-studio-apply" class="modal-btn primary">▶ Apply & Play in 3D</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rules / Help Modal -->
+    <div id="rules-modal" class="modal-overlay">
+      <div class="modal-card rules-card">
+        <div class="studio-header">
+          <h2 class="modal-title">How To Play Blockade 3D</h2>
+          <button id="rules-close-x" class="modal-close-x" aria-label="Close Rules">&times;</button>
+        </div>
+        <div class="rules-list">
+          <div><strong>Objective:</strong> Race across the 3D maze to land your pawn on your target opponent's glowing home base!</div>
+          <div><strong>Every Turn Has 2 Steps:</strong>
+            <ol>
+              <li><strong>Move 1 Pawn:</strong> Click your pawn, then click any glowing destination tile up to <strong>2 orthogonal steps</strong> away (straight, L-turn, or <strong>jumping over another pawn</strong>!).</li>
+              <li><strong>Place 1 Wall:</strong> Hover over the board grooves and click to drop either a <strong>Horizontal (▬)</strong> or <strong>Vertical (▮)</strong> 2-square barrier wall. Each used wall is removed from your 3D side rack and synchronized in the HUD!</li>
+            </ol>
+          </div>
+          <div><strong>Multi-Player & Custom Pawns:</strong> Open <strong>Board Studio</strong> to play with <strong>2 to 8 players</strong>, mix Human & AI players, resize the board from <code>5×6</code> to <code>16×18</code>, and choose from 6 sculpted 3D pawn shapes!</div>
+          <div><strong>3D Controls:</strong>
+            <div class="controls-badges">
+              <span><span class="key-badge">Left Drag</span> Orbit 3D Board</span>
+              <span><span class="key-badge">Scroll</span> Zoom In/Out</span>
+              <span><span class="key-badge">Right Drag</span> Pan Camera</span>
+              <span><span class="key-badge">R</span> or <span class="key-badge">Right Click</span> Flip Wall H/V</span>
+              <span><span class="key-badge">H</span> AI Hint</span>
+              <span><span class="key-badge">Z</span> Undo</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="rules-close-btn" class="modal-btn primary">Got It, Let's Play!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="victory-modal" class="modal-overlay">
+      <div class="modal-card victory-card">
+        <div class="modal-trophy">🏆</div>
+        <h2 id="victory-title" class="modal-title">PLAYER 1 WINS!</h2>
+        <p id="victory-subtitle" class="modal-subtitle">Masterful maze tactics! Your pawn captured the goal base.</p>
+        <div class="modal-stats">
+          <div class="modal-stat-box">
+            <span class="modal-stat-label">Time</span>
+            <span id="victory-time" class="modal-stat-val">01:12</span>
+          </div>
+          <div class="modal-stat-box">
+            <span class="modal-stat-label">Turns</span>
+            <span id="victory-turns" class="modal-stat-val">18</span>
+          </div>
+          <div class="modal-stat-box">
+            <span class="modal-stat-label">Walls Placed</span>
+            <span id="victory-walls" class="modal-stat-val">16</span>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="victory-moves-btn" class="modal-btn accent">📜 Read All Moves</button>
+          <button id="victory-customize-btn" class="modal-btn secondary">📐 Customize Board</button>
+          <button id="victory-replay-btn" class="modal-btn primary">↺ Play Again</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- All Match Moves Log Modal -->
+    <div id="moves-modal" class="modal-overlay">
+      <div class="modal-card moves-card">
+        <div class="studio-header">
+          <div>
+            <h2 class="modal-title">📜 Match Move History</h2>
+            <p id="moves-modal-summary" class="studio-subtitle">Turn-by-turn breakdown of every pawn move and wall placed</p>
+          </div>
+          <button id="moves-close-x" class="modal-close-x" aria-label="Close Move History">&times;</button>
+        </div>
+
+        <div id="moves-log-list" class="moves-log-list"></div>
+
+        <div class="studio-footer">
+          <button id="moves-copy-btn" class="modal-btn secondary">📋 Copy Moves</button>
+          <button id="moves-close-btn" class="modal-btn primary">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="./three.min.js"></script>
+  <script src="./OrbitControls.js"></script>
+  <script src="./confetti.browser.min.js"></script>
+  <script src="./src/presets.js"></script>
+  <script src="./src/audio.js"></script>
+  <script src="./src/engine.js"></script>
+  <script src="./src/ai.js"></script>
+  <script src="./src/pieces.js"></script>
+  <script src="./src/scene3d.js"></script>
+  <script src="./src/game.js"></script>
+</body>
+</html>
