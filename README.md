@@ -4,6 +4,8 @@ An interactive, colorful 3D tabletop strategy game inspired by the classic 1975 
 
 [![Play Online](https://img.shields.io/badge/Play%20Online-GitHub%20Pages-brightgreen?style=for-the-badge&logo=github)](https://diptarkasamanta.github.io/Blockade/)
 
+![Blockade 3D Board](./screenshot.png)
+
 ---
 
 ## 🌐 Play Online in Your Browser
